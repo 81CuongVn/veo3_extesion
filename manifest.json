@@ -1,0 +1,60 @@
+{
+    "manifest_version": 3,
+    "name": "Veo3 Auto Generator",
+    "version": "2.0.0",
+    "description": "Tự động nhập prompt từ Excel, sinh video Veo 3 trên Google Flow và tải về",
+    "permissions": [
+        "activeTab",
+        "storage",
+        "downloads",
+        "tabs",
+        "notifications",
+        "debugger",
+        "webRequest",
+        "browsingData"
+    ],
+    "host_permissions": [
+        "https://labs.google/*",
+        "https://labs.google/flow/*",
+        "https://labs.google/fx/*",
+        "https://veo3api.duckdns.org/*"
+    ],
+    "action": {
+        "default_icon": {
+            "16": "icons/icon16.png",
+            "48": "icons/icon48.png",
+            "128": "icons/icon128.png"
+        }
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "https://labs.google/*"
+            ],
+            "js": [
+                "modules/constants.js",
+                "modules/state.js",
+                "modules/selectors.js",
+                "modules/dom-helpers.js",
+                "modules/prompt-matching.js",
+                "modules/video-detection.js",
+                "modules/download.js",
+                "modules/automation.js",
+                "modules/pipeline.js",
+                "content_new.js"
+            ],
+            "css": [
+                "content.css"
+            ],
+            "run_at": "document_idle"
+        }
+    ],
+    "background": {
+        "service_worker": "background.js"
+    },
+    "icons": {
+        "16": "icons/icon16.png",
+        "48": "icons/icon48.png",
+        "128": "icons/icon128.png"
+    }
+}

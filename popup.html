@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veo3 Auto Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="popup.css">
+</head>
+
+<body>
+    <div class="popup-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="header-icon">
+                    <img src="icons/icon48.png" width="22" height="22" alt="Logo">
+                </div>
+                <h1 class="header-title">Veo3</h1>
+            </div>
+            <div id="licenseBar" class="license-pill hidden" title="Nhấn để quản lý license">
+                <span class="license-dot" id="licenseDot"></span>
+                <span class="license-text" id="licenseBarText">Free</span>
+                <span class="license-upgrade" id="licenseBarDays">Nâng cấp</span>
+            </div>
+        </header>
+
+        <!-- Status Banner -->
+        <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">
+            <span id="statusIcon">⏳</span>
+            <span id="statusText">Đang chờ...</span>
+        </div>
+
+        <!-- Tab Navigation -->
+        <nav class="tabs" role="tablist" aria-label="Điều hướng chính">
+            <button class="tab active" data-tab="import" role="tab" aria-selected="true" aria-controls="tab-import"
+                id="tab-btn-import">📥 Import</button>
+            <button class="tab" data-tab="queue" role="tab" aria-selected="false" aria-controls="tab-queue"
+                id="tab-btn-queue">📋 Hàng đợi <span id="queueBadge" class="tab-badge hidden">0</span></button>
+            <button class="tab" data-tab="settings" role="tab" aria-selected="false" aria-controls="tab-settings"
+                id="tab-btn-settings">⚙️ Cài đặt</button>
+            <button class="tab" data-tab="info" role="tab" aria-selected="false" aria-controls="tab-info"
+                id="tab-btn-info">ℹ️ Info</button>
+        </nav>
+
+        <!-- Import Tab -->
+        <div id="tab-import" class="tab-content active" role="tabpanel" aria-labelledby="tab-btn-import">
+            <!-- Mode Switcher: Excel vs Manual -->
+            <div class="mode-switcher" role="group" aria-label="Chế độ nhập">
+                <button class="mode-btn active" id="modeExcel" data-mode="excel">
+                    📄 Excel/CSV
+                </button>
+                <button class="mode-btn" id="modeManual" data-mode="manual">
+                    ✏️ Nhập tay
+                </button>
+            </div>
+
+            <!-- === EXCEL MODE === -->
+            <div id="excelMode">
+                <div class="section">
+                    <label class="section-label">Tải file Excel (.xlsx)</label>
+                    <div class="upload-zone" id="uploadZone" role="button" tabindex="0"
+                        aria-label="Kéo thả hoặc chọn file Excel">
+                        <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" hidden>
+                        <div class="upload-icon">📄</div>
+                        <p class="upload-text">Kéo thả hoặc <span class="link">chọn file</span></p>
+                        <p class="upload-hint">Hỗ trợ: .xlsx, .xls, .csv</p>
+                    </div>
+                    <div id="fileInfo" class="file-info hidden">
+                        <span id="fileName"></span>
+                        <button id="clearFile" class="btn-icon" title="Xoá file" aria-label="Xoá file">✕</button>
+                    </div>
+                    <div class="format-hint">
+                        <p class="input-hint">📋 <strong>Định dạng Excel:</strong></p>
+                        <table class="format-table">
+                            <thead>
+                                <tr>
+                                    <th>Cột A (Tên file)</th>
+                                    <th>Cột B (Prompt)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>earth_space</td>
+                                    <td>Cinematic shot of Earth...</td>
+                                </tr>
+                                <tr>
+                                    <td>gps_signal</td>
+                                    <td>Close-up of smartphone...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="input-hint">💡 Tất cả dòng đều được đọc, không bỏ qua dòng nào</p>
+                    </div>
+                </div>
+
+                <div class="section hidden" id="previewSection">
+                    <label class="section-label">Xem trước (<span id="promptCount">0</span> prompt)</label>
+                    <div id="previewList" class="preview-list"></div>
+                </div>
+
+
+                <div class="action-row hidden" id="excelActions">
+                    <button id="addToQueue" class="btn-primary">
+                        ➕ Thêm vào hàng đợi
+                    </button>
+                    <button id="addAndStart" class="btn-go">
+                        ▶️ Thêm & Bắt đầu
+                    </button>
+                </div>
+            </div>
+
+            <!-- === MANUAL MODE === -->
+            <div id="manualMode" class="hidden">
+                <div class="section">
+                    <label class="section-label" for="manualPrompts">Nhập prompt (mỗi dòng = 1 video)</label>
+                    <textarea id="manualPrompts" class="manual-textarea" rows="8"
+                        placeholder="Cách 1: Chỉ nhập prompt&#10;Cinematic shot of Earth from space&#10;&#10;Cách 2: Đặt tên file | prompt&#10;earth_space | Cinematic shot of Earth from space&#10;gps_signal | Close-up of smartphone showing GPS map&#10;satellite | Radio waves from satellite to ground"></textarea>
+                    <p class="input-hint">💡 Format: <code>tên_file | prompt</code> hoặc chỉ nhập prompt (tên tự đặt)
+                    </p>
+                </div>
+
+                <div class="section">
+                    <label class="section-label" for="manualPrefix">Tiền tố tên file (tuỳ chọn)</label>
+                    <input type="text" id="manualPrefix" class="input-field" placeholder="video" value="video">
+                </div>
+
+                <div id="manualPreview" class="section hidden">
+                    <label class="section-label">Xem trước (<span id="manualCount">0</span> prompt)</label>
+                    <div id="manualPreviewList" class="preview-list"></div>
+                </div>
+
+                <div class="action-row">
+                    <button id="addManualToQueue" class="btn-primary">
+                        ➕ Thêm vào hàng đợi
+                    </button>
+                    <button id="addManualAndStart" class="btn-go">
+                        ▶️ Thêm & Bắt đầu
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Queue Tab -->
+        <div id="tab-queue" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-queue">
+
+            <!-- Stats Card -->
+            <div class="queue-stats-card">
+                <div class="queue-stat-item">
+                    <span class="queue-stat-dot dot-active"></span>
+                    <span class="queue-stat-val" id="activeCount">0</span>
+                    <span class="queue-stat-lbl">Đang chạy</span>
+                </div>
+                <div class="queue-stat-divider"></div>
+                <div class="queue-stat-item">
+                    <span class="queue-stat-dot dot-pending"></span>
+                    <span class="queue-stat-val" id="pendingCount">0</span>
+                    <span class="queue-stat-lbl">Chờ</span>
+                </div>
+                <div class="queue-stat-divider"></div>
+                <div class="queue-stat-item">
+                    <span class="queue-stat-dot dot-done"></span>
+                    <span class="queue-stat-val" id="doneCount">0</span>
+                    <span class="queue-stat-lbl">Xong</span>
+                </div>
+                <div class="queue-stat-divider"></div>
+                <div class="queue-stat-item">
+                    <span class="queue-stat-dot dot-error"></span>
+                    <span class="queue-stat-val" id="errorCount">0</span>
+                    <span class="queue-stat-lbl">Lỗi</span>
+                </div>
+                <div class="queue-stat-divider"></div>
+                <div class="queue-stat-item">
+                    <span class="queue-stat-dot dot-total"></span>
+                    <span class="queue-stat-val" id="totalCount">0</span>
+                    <span class="queue-stat-lbl">Tổng</span>
+                </div>
+            </div>
+
+            <!-- Live Progress Tracker -->
+            <div id="liveTracker" class="live-tracker hidden">
+                <div class="tracker-header">
+                    <span class="tracker-title">⚡ Đang chạy</span>
+                    <span id="trackerTime" class="tracker-time">0:00</span>
+                </div>
+                <div class="tracker-current">
+                    <span id="trackerStep">⏳ Chờ bắt đầu...</span>
+                </div>
+                <div class="tracker-progress">
+                    <div id="trackerBar" class="tracker-bar" style="width: 0%"></div>
+                </div>
+                <div id="trackerLog" class="tracker-log"></div>
+                <div id="tabStatusPanel" class="tab-status-panel hidden">
+                    <div class="tab-status-header">🖥️ Trạng thái tab</div>
+                    <div id="tabStatusList" class="tab-status-list"></div>
+                </div>
+            </div>
+
+            <!-- Queue List -->
+            <div id="queueList" class="queue-list">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📋</div>
+                    <p>Chưa có prompt nào</p>
+                    <p class="hint">Import Excel hoặc nhập tay để bắt đầu</p>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="queue-actions-bar">
+                <button id="startBtn" class="btn-primary" disabled>▶ Bắt đầu</button>
+                <button id="pauseBtn" class="btn-secondary" disabled>⏸ Dừng</button>
+                <button id="retryErrors" class="btn-secondary" title="Chạy lại prompt lỗi">🔄 Retry</button>
+                <button id="clearQueue" class="btn-danger" title="Xóa tất cả prompt">🗑️ Xóa hết</button>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="tab-settings" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-settings">
+
+            <!-- Card: Performance -->
+            <div class="settings-card">
+                <div class="settings-card-header">
+                    <span class="settings-card-icon">⚡</span>
+                    <span>Hiệu suất</span>
+                </div>
+                <div class="settings-card-body">
+                    <input type="hidden" id="delayBetween" value="10">
+                    <div class="setting-row">
+                        <div class="setting-row-label">
+                            <span class="setting-icon">🔥</span>
+                            <span>Đồng thời</span>
+                            <span id="concurrencyBadge" class="pro-badge">PRO</span>
+                        </div>
+                        <div class="setting-row-control">
+                            <select id="concurrency" class="select-field select-compact">
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3" selected>3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                                <option value="9">9</option>
+                                <option value="10">10</option>
+                                <option value="12">12</option>
+                                <option value="15">15</option>
+                                <option value="20">20</option>
+                            </select>
+                            <span class="setting-unit">luồng</span>
+                        </div>
+                    </div>
+                    <div class="setting-row" id="sectionTabCount">
+                        <div class="setting-row-label">
+                            <span class="setting-icon">🚀</span>
+                            <span>Tab song song</span>
+                            <span id="tabCountBadge" class="pro-badge">PRO</span>
+                        </div>
+                        <div class="setting-row-control">
+                            <select id="tabCount" class="select-field select-compact">
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                                <option value="9">9</option>
+                                <option value="10">10</option>
+                            </select>
+                            <span class="setting-unit">tab</span>
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <div class="setting-row-label">
+                            <span class="setting-icon">📥</span>
+                            <span>Auto download</span>
+                        </div>
+                        <div class="setting-row-control">
+                            <label class="toggle">
+                                <input type="checkbox" id="autoDownload" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card: Generation Mode — TẠM ẨN, fix cứng VIDEO + LANDSCAPE -->
+            <!--
+            <div class="settings-card">
+                <div class="settings-card-header">
+                    <span class="settings-card-icon">🎨</span>
+                    <span>Chế độ tạo</span>
+                </div>
+                <div class="settings-card-body">
+                    <div class="setting-row">
+                        <div class="setting-row-label">
+                            <span class="setting-icon">🎬</span>
+                            <span>Loại</span>
+                        </div>
+                        <div class="setting-row-control">
+                            <select id="genMode" class="select-field select-compact">
+                                <option value="VIDEO">Video</option>
+                                <option value="IMAGE">Ảnh</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <div class="setting-row-label">
+                            <span class="setting-icon">📐</span>
+                            <span>Tỷ lệ</span>
+                        </div>
+                        <div class="setting-row-control">
+                            <select id="aspectRatio" class="select-field select-compact">
+                                <option value="LANDSCAPE">Ngang (16:9)</option>
+                                <option value="PORTRAIT">Dọc (9:16)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            -->
+
+            <!-- Action Buttons -->
+            <div class="settings-actions">
+                <button id="saveSettings" class="btn-primary btn-settings-save">
+                    <span class="btn-icon-left">💾</span> Lưu cài đặt
+                </button>
+                <button id="clearCache" class="btn-ghost btn-settings-clear" title="Xóa cache và reset">
+                    🗑️
+                </button>
+            </div>
+        </div>
+
+        <!-- Info Tab -->
+        <div id="tab-info" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-info">
+            <div class="info-section">
+                <div class="info-app-header">
+                    <div class="info-app-icon">
+                        <img src="icons/icon48.png" width="28" height="28" alt="Logo">
+                    </div>
+                    <div>
+                        <div class="info-app-name">Veo3 Auto Generator</div>
+                        <div class="info-app-version">v2.0.0 · by PhuongDev</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <div class="info-links">
+                    <a href="https://t.me/pnreal" target="_blank" rel="noopener" class="info-link">
+                        💬 Telegram
+                    </a>
+                    <a href="https://zalo.me/g/ruqkhf136" target="_blank" rel="noopener" class="info-link">
+                        📱 Zalo
+                    </a>
+                    <a href="https://www.facebook.com/TolaPhug?locale=vi_VN" target="_blank" rel="noopener"
+                        class="info-link">
+                        👤 Facebook
+                    </a>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <div class="info-section-title">⚠️ Lưu ý</div>
+                <div class="info-terms">
+                    <ul>
+                        <li>Cài đặt chế độ tạo (Video/Ảnh, tỷ lệ, ...) trên tab Google Flow <strong>trước</strong> khi
+                            bấm Bắt đầu.</li>
+                        <li>Chọn nơi lưu file tải về trong cài đặt Chrome <strong>trước</strong> khi chạy. Tắt chế độ
+                            <strong>hỏi khi tải về</strong>.
+                        </li>
+                        <li>Mỗi prompt chỉ tạo được <strong>1 ảnh</strong> hoặc <strong>1 video</strong>.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <div class="info-section-title">📜 Điều khoản</div>
+                <div class="info-terms">
+                    <ul>
+                        <li>PRO thanh toán theo tháng, không hoàn tiền.</li>
+                        <li>Mỗi key dùng trên 1 máy. Đổi máy liên hệ hỗ trợ.</li>
+                        <li>Không chia sẻ hoặc bán lại extension.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Mở <a href="https://labs.google/flow" target="_blank" rel="noopener">Google Flow</a> để bắt đầu</p>
+        </footer>
+    </div>
+
+    <!-- License Gate Overlay (Upgrade Modal) -->
+    <div id="licenseGate" class="license-gate hidden" role="dialog" aria-modal="true" aria-label="Nâng cấp PRO">
+        <div class="license-icon">🚀</div>
+        <div class="license-title">Nâng cấp PRO</div>
+        <div class="license-desc">
+            Bạn đang dùng gói <strong>Free</strong> (1 tab, 3 luồng).<br>
+            Nâng cấp PRO để mở khóa:<br>
+            ⚡ <strong>10 tab</strong> song song + <strong>20 luồng</strong> đồng thời<br>
+            Chỉ <strong>50,000₫/tháng</strong>
+        </div>
+        <div class="license-input-group">
+            <input type="text" id="licenseKeyInput" placeholder="VEO3-XXXX-XXXX-XXXX" aria-label="Nhập license key">
+        </div>
+        <div id="licenseError" class="license-error" role="alert"></div>
+        <div class="license-actions">
+            <button id="licenseVerifyBtn" class="btn-primary">🔑 Kích hoạt</button>
+            <button id="licenseBuyBtn" class="btn-secondary">🛒 Mua PRO</button>
+        </div>
+        <button id="licenseCloseBtn" class="payment-close" style="margin-top: 10px;">← Tiếp tục dùng Free</button>
+        <button id="licenseDeactivateBtn" class="payment-close"
+            style="margin-top: 2px; color: #ef4444; font-size: 11px; opacity: 0.7; display: none;">🗑️ Hủy kích
+            hoạt</button>
+        <div id="licenseStatusBadge" class="license-status-badge hidden"></div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="payment-modal hidden" role="dialog" aria-modal="true" aria-label="Thanh toán License">
+        <div class="payment-card">
+            <h2>💳 Thanh toán License</h2>
+            <div class="payment-qr" id="paymentQr">
+                <span style="color: #666; font-size: 13px;">Đang tạo QR...</span>
+            </div>
+            <div class="payment-info">
+                <div class="payment-info-row">
+                    <span class="label">Số tiền</span>
+                    <span class="value amount" id="paymentAmount">50,000₫</span>
+                </div>
+                <div class="payment-info-row">
+                    <span class="label">Nội dung CK</span>
+                    <span class="value" id="paymentCode" title="Nhấn để copy">—</span>
+                </div>
+                <div class="payment-info-row">
+                    <span class="label">Tài khoản</span>
+                    <span class="value" id="paymentBank" title="Nhấn để copy">—</span>
+                </div>
+            </div>
+            <div class="payment-note">
+                ⚠️ Nội dung chuyển khoản phải chính xác: <strong id="paymentCodeNote">—</strong><br>
+                Hệ thống sẽ tự động xác nhận sau 5-30 giây.
+            </div>
+            <div class="payment-status checking" id="paymentStatus">
+                <span class="payment-spinner"></span>
+                <span id="paymentStatusText">Đang chờ thanh toán...</span>
+            </div>
+            <button class="payment-close" id="paymentCloseBtn">✕ Đóng</button>
+        </div>
+    </div>
+
+    <script src="lib/xlsx.mini.min.js"></script>
+    <script src="modules/license.js"></script>
+    <script src="popup.js"></script>
+</body>
+
+</html>
